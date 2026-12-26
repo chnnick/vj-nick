@@ -532,3 +532,23 @@ Still open:
   compression is the probable cause. It is the strobe gate, so a change needs its own decision.
 - Beat relock after a track change is still about 19–22 s.
 - Space taps in auto as a tempo hint (needs key handling).
+
+## UX fixes (2026-12-26, branch `ux-fixes`)
+
+### 1. The start page names the wrong key
+- **Problem.** The start page says that Tab switches Auto and Manual. That key is Shift+Tab since 2026-12-18, and a
+  plain Tab does nothing.
+- **Fix.** `index.html` names Shift+Tab in the Auto card and in the "Switch any time" line.
+- **Test.** An e2e test reads the start page text.
+
+### 2. A cue can recall the wrong custom shader
+- **Problem.** A cue stores a custom shader by its position in the list. If the user deletes an earlier shader, the
+  positions shift and the cue shows a different shader.
+- **Fix.** A custom scene carries its shader id (`SceneEntry.id`), and a custom cue stores it (`Cue.shader`). Recall
+  finds the shader by id. The position stays in the cue only for old data.
+- **Shader deleted.** The current look stays, the palette and mix still apply (as before), and the HUD now says
+  CUE n · SHADER GONE. A shader is never replaced by another one.
+- **Old cues.** At startup, a custom cue without an id takes the id of the shader at its saved position, and the bank
+  is saved again. Shifts that happened before this update cannot be detected. The storage key stays `drop.cues.v1`.
+- **Tests.** Unit: the id survives a reload, old cues are linked once, bad ids are dropped. E2e: save a cue for the
+  second shader, delete the first, recall, reload, recall, then delete the cue's own shader.

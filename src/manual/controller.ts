@@ -57,6 +57,7 @@ export class ManualController {
   ) {
     this.deck = new Deck((m) => this.count(m));
     this.performer.tempo.hint = () => this.audioBpm;
+    this.cues.linkShaders(this.shaderIds());
   }
 
   get enabled() {
@@ -220,7 +221,9 @@ export class ManualController {
   /** Save the look now showing (mode + variant, palette, every mix parameter) in cue `slot` (0-8). */
   saveCue(slot: number, t = performance.now() / 1000) {
     const mix = Object.fromEntries(PARAM_IDS.map((id) => [id, this.renderer.params.norm(id)]));
-    this.cues.save(slot, { mode: this.deck.mode, variant: this.deck.variant, palette: this.renderer.director.paletteIndex, mix });
+    const { mode, variant } = this.deck;
+    const shader = mode === 'custom' ? this.shaderIds()[variant] : undefined;
+    this.cues.save(slot, { mode, variant, shader, palette: this.renderer.director.paletteIndex, mix });
     this.note(`CUE ${slot + 1} SAVED`, t);
   }
 
@@ -228,13 +231,16 @@ export class ManualController {
   recallCue(slot: number, t = performance.now() / 1000) {
     const c = this.cues.get(slot);
     if (!c) return this.note(`CUE ${slot + 1} EMPTY`, t);
-    if (this.deck.set(c.mode, c.variant)) this.apply();
+    // A custom shader is found by id: its position shifts when another one is deleted.
+    const variant = c.mode !== 'custom' ? c.variant : c.shader === undefined ? -1 : this.shaderIds().indexOf(c.shader);
+    const found = this.deck.set(c.mode, variant);
+    if (found) this.apply();
     if (c.palette < PALETTES.length) this.renderer.director.paletteIndex = c.palette;
     for (const id of PARAM_IDS) {
       const v = c.mix[id];
       if (v !== undefined) this.renderer.params.setNorm(id, v, 'cue');
     }
-    this.note(`CUE ${slot + 1}`, t);
+    this.note(c.mode === 'custom' && !found ? `CUE ${slot + 1} · SHADER GONE` : `CUE ${slot + 1}`, t);
   }
 
   /** HUD text: the armed save, or a short note after a save or recall. */
@@ -305,6 +311,11 @@ export class ManualController {
     if (mode === 'custom') return Math.max(0, this.renderer.scenes.length - this.builtins);
     const i = this.indexOf(MODE_SCENE[mode]);
     return i < 0 ? 0 : (this.renderer.scenes[i].variants ?? 1);
+  }
+
+  /** The custom shaders' ids, in deck order. */
+  private shaderIds() {
+    return this.renderer.scenes.slice(this.builtins).map((s) => s.id);
   }
 
   private indexOf(name: string) {

@@ -5,6 +5,8 @@ import { MODES, type Mode } from './deck.ts';
 export interface Cue {
   mode: Mode;
   variant: number;
+  /** Custom looks only: the shader's id. Its position (`variant`) shifts when another shader is deleted. */
+  shader?: string;
   palette: number;
   mix: Partial<Record<ParamId, number>>;
 }
@@ -27,6 +29,26 @@ export class CueBank {
   save(slot: number, cue: Cue) {
     if (slot < 0 || slot >= CUE_SLOTS) return;
     this.slots[slot] = { ...cue, mix: { ...cue.mix } };
+    this.store();
+  }
+
+  /**
+   * Cues saved before shader ids existed: take the id of the shader now at the saved position (`ids`, in list
+   * order). Call at startup, before the list can change.
+   */
+  linkShaders(ids: readonly (string | undefined)[]) {
+    let changed = false;
+    for (const c of this.slots) {
+      if (c?.mode !== 'custom' || c.shader !== undefined) continue;
+      const id = ids[c.variant];
+      if (id === undefined) continue;
+      c.shader = id;
+      changed = true;
+    }
+    if (changed) this.store();
+  }
+
+  private store() {
     try {
       this.storage?.setItem(STORAGE_KEY, JSON.stringify(this.slots));
     } catch {
@@ -48,7 +70,9 @@ export class CueBank {
       if (!o || !MODES.includes(o.mode as Mode) || !Number.isInteger(o.variant) || !Number.isInteger(o.palette)) return;
       const mix: Partial<Record<ParamId, number>> = {};
       for (const [k, v] of Object.entries(o.mix ?? {})) if (isParamId(k) && typeof v === 'number' && v >= 0 && v <= 1) mix[k] = v;
-      this.slots[i] = { mode: o.mode as Mode, variant: o.variant!, palette: o.palette!, mix };
+      const cue: Cue = { mode: o.mode as Mode, variant: o.variant!, palette: o.palette!, mix };
+      if (cue.mode === 'custom' && typeof o.shader === 'string') cue.shader = o.shader;
+      this.slots[i] = cue;
     });
   }
 }
