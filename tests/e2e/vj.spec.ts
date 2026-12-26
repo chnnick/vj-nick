@@ -239,6 +239,73 @@ test('cue bank: ` then 3 saves the look, Shift+3 recalls it, and it survives a r
   expect(await state(page)).toMatchObject({ scene: 'tunnel', variation: 4, hue: 0.25 });
 });
 
+test('a cue finds its custom shader by id after another shader is deleted', async ({ page }) => {
+  const def = (id: string, blue: string) => ({ id, name: `shader ${id}`, added: 1, source: `void mainImage(out vec4 c, in vec2 p) { c = vec4(0.1, 0.1, ${blue}, 1.0); }` });
+  const reload = async () => {
+    await page.reload();
+    await page.locator('#start-btn').click();
+    await expect(page.locator('#start')).toBeHidden();
+  };
+  const remove = (name: string) => page.evaluate((n) => document.querySelector<HTMLButtonElement>(`#custom-list button[title="Remove ${n}"]`)!.click(), name);
+  const mix = { hue: 0.25 };
+  // Slot 1 is an old cue: a position and no id.
+  await page.evaluate(([defs, cues]) => {
+    localStorage.setItem('drop.customShaders.v1', JSON.stringify(defs));
+    localStorage.setItem('drop.cues.v1', JSON.stringify(cues));
+  }, [[def('a', '0.2'), def('b', '0.4'), def('c', '0.6')], [{ mode: 'custom', variant: 1, palette: 0, mix }]] as const);
+  await reload();
+  await press(page, 'KeyT', 't');
+  await press(page, 'Digit2', '2');
+  await press(page, 'Backquote', '`');
+  await press(page, 'Digit2', '2');
+
+  await remove('shader a');
+  for (const slot of ['1', '2']) {
+    await press(page, 'KeyQ', 'q');
+    await press(page, `Digit${slot}`, '!', true);
+    await expect.poll(async () => (await state(page)).scene).toBe('shader b');
+  }
+  await reload();
+  await press(page, 'Digit2', '@', true);
+  await expect.poll(async () => (await state(page)).scene).toBe('shader b');
+
+  // Its own shader deleted: the look stays (never 'shader c'), the mix still applies, and the HUD says why.
+  await remove('shader b');
+  await press(page, 'KeyQ', 'q');
+  await press(page, 'Digit1', '!', true);
+  await expect(page.locator('#hud .flags')).toContainText('CUE 1 · SHADER GONE');
+  expect(await state(page)).toMatchObject({ scene: 'shapes', hue: 0.25 });
+});
+
+test('deleting another custom shader does not change the one showing, in manual or after auto', async ({ page }) => {
+  await page.evaluate(() => {
+    const def = (id: string) => ({ id, name: `shader ${id}`, added: 1, source: 'void mainImage(out vec4 c, in vec2 p) { c = vec4(0.1, 0.1, 0.4, 1.0); }' });
+    localStorage.setItem('drop.customShaders.v1', JSON.stringify(['a', 'b', 'c', 'd'].map(def)));
+  });
+  await page.reload();
+  await page.locator('#start-btn').click();
+  await expect(page.locator('#start')).toBeHidden();
+  const remove = (name: string) => page.evaluate((n) => document.querySelector<HTMLButtonElement>(`#custom-list button[title="Remove ${n}"]`)!.click(), name);
+  await press(page, 'KeyT', 't');
+  await press(page, 'Digit3', '3');
+  await expect(page.locator('#hud .look')).toHaveText('CUSTOM 3 · shader c');
+  await remove('shader a');
+  await expect(page.locator('#hud .look')).toHaveText('CUSTOM 2 · shader c');
+  expect((await state(page)).scene).toBe('shader c');
+
+  await press(page, 'Tab', 'Tab', true);
+  await remove('shader b');
+  await press(page, 'Tab', 'Tab', true);
+  await expect(page.locator('#hud .look')).toHaveText('CUSTOM 1 · shader c');
+  expect((await state(page)).scene).toBe('shader c');
+});
+
+test('the start page names Shift+Tab for Auto and Manual', async ({ page }) => {
+  await page.reload();
+  await expect(page.locator('#start .modes')).toContainText('Switch any time: Shift+Tab for Auto and Manual');
+  await expect(page.locator('#start .modes')).toContainText('Shift+Tab takes over');
+});
+
 test('P locks the palette through a drop; the HUD counts phrases once there is a tempo', async ({ page }) => {
   await press(page, 'KeyP', 'p');
   const before = (await state(page)).palette;

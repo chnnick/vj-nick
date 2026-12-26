@@ -46,6 +46,8 @@ export interface SceneEntry {
   sections?: readonly Section[];
   /** A user's custom shader: replaced by a built-in scene if it loses the GPU again or fails to recompile. */
   custom?: boolean;
+  /** A custom shader's saved id: stays the same when it is edited, renamed or moves in the list. */
+  id?: string;
 }
 
 /**

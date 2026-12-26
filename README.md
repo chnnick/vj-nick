@@ -56,7 +56,7 @@ stray press next to Q can't reset your clock); **L** turns live on and off.
 | **Space** | Tap tempo (a lone tap resyncs beat 1). Hold: build. Release: drop. In live mode: one hit per press. |
 | **Q / W / E / T** | Shapes / tunnel / camera / your custom shaders. Press the same key again for the next look. |
 | **1–9** | Pick the look (camera: the filter). |
-| **\`** then **1–9** | Save the look as a cue: mode and look, palette, and the whole mix. Cues are kept in the browser. |
+| **\`** then **1–9** | Save the look as a cue: mode and look, palette, and the whole mix. Cues are kept in the browser. A cue keeps its custom shader when you delete or rename others. |
 | **Shift+1–9** | Recall a cue (manual mode). |
 | **S** | Strobe: a burst on the beat. In live mode: one flash. In auto mode: strobe on drops, on or off. |
 | **B** | Blackout, cut on the next frame. The strobe still shows through. |

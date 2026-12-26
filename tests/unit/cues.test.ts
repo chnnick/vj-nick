@@ -40,6 +40,26 @@ describe('cue bank', () => {
     expect(a.slots).toHaveLength(9);
   });
 
+  it('a custom cue keeps its shader id across a reload; a bad id is dropped', () => {
+    const store = memory();
+    const cue: Cue = { ...CUE, mode: 'custom', variant: 1, shader: 'b' };
+    new CueBank(store).save(0, cue);
+    expect(new CueBank(store).get(0)).toEqual(cue);
+    store.setItem('drop.cues.v1', JSON.stringify([{ ...cue, shader: 7 }]));
+    expect(new CueBank(store).get(0)!.shader).toBeUndefined();
+  });
+
+  it('links old custom cues to the shader at their position, once, and saves the link', () => {
+    const store = memory();
+    store.setItem('drop.cues.v1', JSON.stringify([{ ...CUE, mode: 'custom', variant: 1 }, CUE, { ...CUE, mode: 'custom', variant: 5 }]));
+    new CueBank(store).linkShaders(['a', 'b']);
+    const later = new CueBank(store);
+    later.linkShaders(['b', 'c', 'd', 'e', 'f', 'g']); // 'a' was deleted, others added: the cue stays on 'b'
+    expect(later.get(0)!.shader).toBe('b');
+    expect(later.get(1)).toEqual(CUE); // built-in looks have no shader
+    expect(later.get(2)!.shader).toBe(''); // it had no shader at first, and a later one does not take its place
+  });
+
   it('Deck.set shows a recalled mode and variant, unless that look is gone', () => {
     const counts = { shapes: 9, tunnel: 9, camera: 9, custom: 0 };
     const d = new Deck((m) => counts[m]);
