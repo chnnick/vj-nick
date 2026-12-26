@@ -549,6 +549,13 @@ Still open:
 - **Shader deleted.** The current look stays, the palette and mix still apply (as before), and the HUD now says
   CUE n · SHADER GONE. A shader is never replaced by another one.
 - **Old cues.** At startup, a custom cue without an id takes the id of the shader at its saved position, and the bank
-  is saved again. Shifts that happened before this update cannot be detected. The storage key stays `drop.cues.v1`.
+  is saved again. A cue with no shader at its position is marked as gone. Shifts that happened before this update cannot be detected. The storage key stays `drop.cues.v1`.
 - **Tests.** Unit: the id survives a reload, old cues are linked once, bad ids are dropped. E2e: save a cue for the
   second shader, delete the first, recall, reload, recall, then delete the cue's own shader.
+
+### 3. Deleting a shader changes the one on screen
+- **Problem.** The deck also stores the current custom shader by position. If the user deletes an earlier shader,
+  the output jumps to a different one.
+- **Fix.** When the list changes, `Deck.follow` finds the current shader by id and updates its position. This also
+  runs in auto mode. If the user deletes the current shader, its neighbor takes over, as before.
+- **Tests.** Unit: moves, removal, an empty list. E2e: delete earlier shaders in manual and in auto.

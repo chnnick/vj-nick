@@ -40,9 +40,7 @@ export class CueBank {
     let changed = false;
     for (const c of this.slots) {
       if (c?.mode !== 'custom' || c.shader !== undefined) continue;
-      const id = ids[c.variant];
-      if (id === undefined) continue;
-      c.shader = id;
+      c.shader = ids[c.variant] ?? ''; // '' = already gone: a shader added later must not take its place
       changed = true;
     }
     if (changed) this.store();

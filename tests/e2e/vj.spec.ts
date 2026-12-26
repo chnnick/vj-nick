@@ -277,6 +277,29 @@ test('a cue finds its custom shader by id after another shader is deleted', asyn
   expect(await state(page)).toMatchObject({ scene: 'shapes', hue: 0.25 });
 });
 
+test('deleting another custom shader does not change the one showing, in manual or after auto', async ({ page }) => {
+  await page.evaluate(() => {
+    const def = (id: string) => ({ id, name: `shader ${id}`, added: 1, source: 'void mainImage(out vec4 c, in vec2 p) { c = vec4(0.1, 0.1, 0.4, 1.0); }' });
+    localStorage.setItem('drop.customShaders.v1', JSON.stringify(['a', 'b', 'c', 'd'].map(def)));
+  });
+  await page.reload();
+  await page.locator('#start-btn').click();
+  await expect(page.locator('#start')).toBeHidden();
+  const remove = (name: string) => page.evaluate((n) => document.querySelector<HTMLButtonElement>(`#custom-list button[title="Remove ${n}"]`)!.click(), name);
+  await press(page, 'KeyT', 't');
+  await press(page, 'Digit3', '3');
+  await expect(page.locator('#hud .look')).toHaveText('CUSTOM 3 · shader c');
+  await remove('shader a');
+  await expect(page.locator('#hud .look')).toHaveText('CUSTOM 2 · shader c');
+  expect((await state(page)).scene).toBe('shader c');
+
+  await press(page, 'Tab', 'Tab', true);
+  await remove('shader b');
+  await press(page, 'Tab', 'Tab', true);
+  await expect(page.locator('#hud .look')).toHaveText('CUSTOM 1 · shader c');
+  expect((await state(page)).scene).toBe('shader c');
+});
+
 test('the start page names Shift+Tab for Auto and Manual', async ({ page }) => {
   await page.reload();
   await expect(page.locator('#start .modes')).toContainText('Switch any time: Shift+Tab for Auto and Manual');

@@ -53,4 +53,33 @@ describe('Deck', () => {
     d.validate();
     expect(d.mode).toBe('shapes');
   });
+
+  it('follow: stays on the same look when its position moves', () => {
+    const d = new Deck((m) => (m === 'custom' ? 3 : 9));
+    d.set('custom', 1);
+    d.follow('custom', ['a', 'b', 'c'], ['b', 'c']); // one before it removed
+    expect(d.variant).toBe(0);
+    d.follow('custom', ['b', 'c'], ['b']); // one after it removed
+    expect(d.variant).toBe(0);
+  });
+
+  it('follow: a removed look gives way to its neighbour, and a later addition does not move it', () => {
+    let n = 3;
+    const d = new Deck((m) => (m === 'custom' ? n : 9));
+    d.set('custom', 2);
+    n = 2;
+    d.follow('custom', ['a', 'b', 'c'], ['a', 'b']);
+    expect(d.variant).toBe(1);
+    n = 3;
+    d.follow('custom', ['a', 'b'], ['a', 'b', 'd']);
+    expect(d.variant).toBe(1);
+  });
+
+  it('follow: an empty list, then a first look', () => {
+    const d = new Deck(() => 1);
+    d.follow('custom', ['a'], []);
+    d.follow('custom', [], ['b']);
+    d.select('custom');
+    expect(d.variant).toBe(0);
+  });
 });

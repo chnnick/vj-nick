@@ -54,10 +54,10 @@ describe('cue bank', () => {
     store.setItem('drop.cues.v1', JSON.stringify([{ ...CUE, mode: 'custom', variant: 1 }, CUE, { ...CUE, mode: 'custom', variant: 5 }]));
     new CueBank(store).linkShaders(['a', 'b']);
     const later = new CueBank(store);
-    later.linkShaders(['b', 'c']); // 'a' was deleted: the cue stays on 'b'
+    later.linkShaders(['b', 'c', 'd', 'e', 'f', 'g']); // 'a' was deleted, others added: the cue stays on 'b'
     expect(later.get(0)!.shader).toBe('b');
     expect(later.get(1)).toEqual(CUE); // built-in looks have no shader
-    expect(later.get(2)!.shader).toBeUndefined(); // no shader at that position
+    expect(later.get(2)!.shader).toBe(''); // it had no shader at first, and a later one does not take its place
   });
 
   it('Deck.set shows a recalled mode and variant, unless that look is gone', () => {

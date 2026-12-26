@@ -48,6 +48,17 @@ export class Deck {
     return true;
   }
 
+  /**
+   * A mode's looks changed from `before` to `after` (ids, in order): stay on the same look when its position
+   * moved. If that look is gone, the one now at its position (or the last one) takes over.
+   */
+  follow(mode: Mode, before: readonly (string | undefined)[], after: readonly (string | undefined)[]) {
+    const was = Math.min(this.variants[mode], Math.max(0, before.length - 1));
+    const id = before[was];
+    const now = id === undefined ? -1 : after.indexOf(id);
+    this.variants[mode] = now >= 0 ? now : Math.min(was, Math.max(0, after.length - 1));
+  }
+
   /** The active mode lost its variants (e.g. the last custom shader was removed): fall back to shapes. */
   validate() {
     if (this.count(this.mode) <= 0) this.mode = 'shapes';

@@ -49,6 +49,8 @@ export class ManualController {
   private cueArmed = false;
   private cueNote = '';
   private cueNoteUntil = 0;
+  /** The custom shaders' ids at the last list change, so the deck can follow a shader that moved. */
+  private knownShaders: (string | undefined)[];
 
   constructor(
     private readonly renderer: Renderer,
@@ -57,7 +59,8 @@ export class ManualController {
   ) {
     this.deck = new Deck((m) => this.count(m));
     this.performer.tempo.hint = () => this.audioBpm;
-    this.cues.linkShaders(this.shaderIds());
+    this.knownShaders = this.shaderIds();
+    this.cues.linkShaders(this.knownShaders);
   }
 
   get enabled() {
@@ -111,6 +114,10 @@ export class ManualController {
 
   /** Custom shaders were added or removed. */
   scenesChanged() {
+    // In auto too: the deck must be on the same shader when manual comes back.
+    const ids = this.shaderIds();
+    this.deck.follow('custom', this.knownShaders, ids);
+    this.knownShaders = ids;
     if (!this.enabledFlag) return;
     this.deck.validate();
     this.apply();
